@@ -40,6 +40,12 @@ AVAILABLE_CONSTRAINTS = [
         description=f"Exige pelo menos {MIN_SECTORS} setores diferentes na seleção.",
         default_enabled=True,
     ),
+    ConstraintDefinition(
+        key="use_min_assets",
+        label="Quantidade mínima de ativos",
+        description="A carteira otimizada deve conter pelo menos a quantidade de ativos definida.",
+        default_enabled=False,
+    ),
 ]
 
 DEFAULT_CONSTRAINTS = ConstraintConfig()
@@ -50,6 +56,19 @@ def _validate_min_sectors(sectors_list: list[str]) -> None:
         raise HTTPException(
             status_code=400,
             detail=f"São necessários pelo menos {MIN_SECTORS} setores diferentes.",
+        )
+
+
+def _validate_min_assets(min_assets: int | None, available_assets: int) -> None:
+    if min_assets is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Informe a quantidade mínima de ativos.",
+        )
+    if min_assets > available_assets:
+        raise HTTPException(
+            status_code=400,
+            detail=f"A quantidade mínima de ativos ({min_assets}) é maior que o número de ações disponíveis ({available_assets}).",
         )
 
 
@@ -74,6 +93,8 @@ def optimize(req: OptimizeRequest):
     elif req.model_id == MODEL_CUSTOM:
         if req.constraints.require_min_sectors:
             _validate_min_sectors(req.sectors_list)
+        if req.constraints.use_min_assets:
+            _validate_min_assets(req.min_assets, len(req.stock_list))
         result = optimize_portfolio_custom(
             req.stock_list,
             req.dy_list,
@@ -82,6 +103,7 @@ def optimize(req: OptimizeRequest):
             req.acceptable_risk,
             req.max_percentage_per_sector,
             req.constraints,
+            req.min_assets,
         )
         constraints_applied = req.constraints
     else:

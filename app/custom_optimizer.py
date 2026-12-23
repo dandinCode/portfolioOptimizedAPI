@@ -1,8 +1,10 @@
 from typing import Dict, List, Optional
 
-from mip import CONTINUOUS, Model, maximize, xsum
+from mip import BINARY, CONTINUOUS, Model, maximize, xsum
 
 from app.schemas.portfolio import ConstraintConfig
+
+MIN_ASSET_WEIGHT = 0.02
 
 
 def optimize_portfolio_custom(
@@ -13,6 +15,7 @@ def optimize_portfolio_custom(
     acceptable_risk: Optional[float],
     max_percentage_per_sector: float,
     constraints: ConstraintConfig,
+    min_assets: Optional[int] = None,
 ) -> Optional[Dict]:
     """
     Modelo personalizável: mesma base do optimizer.py (1.0),
@@ -42,6 +45,13 @@ def optimize_portfolio_custom(
         model += xsum(x[i] for i in range(n)) == 1.0
     else:
         model += xsum(x[i] for i in range(n)) <= 1.0
+
+    if constraints.use_min_assets and min_assets:
+        y = [model.add_var(var_type=BINARY) for _ in range(n)]
+        for i in range(n):
+            model += x[i] <= y[i]
+            model += x[i] >= MIN_ASSET_WEIGHT * y[i]
+        model += xsum(y[i] for i in range(n)) >= min_assets
 
     model.optimize()
 

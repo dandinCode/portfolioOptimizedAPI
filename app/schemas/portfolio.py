@@ -7,6 +7,7 @@ class ConstraintConfig(BaseModel):
     use_sector_cap: bool = True
     use_full_allocation: bool = True
     require_min_sectors: bool = True
+    use_min_assets: bool = False
 
 
 class ConstraintDefinition(BaseModel):
@@ -25,6 +26,7 @@ class OptimizeRequest(BaseModel):
     constraints: ConstraintConfig
     max_percentage_per_sector: float = Field(0.2, gt=0, le=1)
     acceptable_risk: Optional[float] = None
+    min_assets: Optional[int] = Field(None, ge=2, le=50)
 
     @model_validator(mode="after")
     def validate_lists_length(self):
